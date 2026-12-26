@@ -1,79 +1,70 @@
 # Displacer
 
-Displacer is a design language and UI toolkit for web and native applications.
-It combines design tokens, SVG icons, Lit web components, a C software renderer
-and widget toolkit, and Rust bindings for the native canvas, themes, and text.
+Displacer is Execute Software’s design system for web and native applications.
+Use the same color roles, type scales, and spacing across a browser interface
+and a desktop tool. The web library provides Lit components, the C library
+draws widgets into a software canvas, and the Rust crate wraps native drawing,
+themes, and fonts.
 
-[Design specification](spec/README.md) · [Development guide](docs/development.md) ·
-[Component coverage](PORTING.md) · [Contributing](CONTRIBUTING.md) ·
-[Contributors](CONTRIBUTORS.md)
+![Execute theme in Displacer’s web showcase, with buttons, input states, cards, and six color roles](docs/screenshots/execute-theme.png)
 
-## What is included
-
-| Directory | Contents |
-| --- | --- |
-| [`spec/`](spec/README.md) | Color, typography, spacing, and motion tokens; component guidance; theme notes; 23 SVG icons |
-| [`lib/libdisplacer-ts/`](lib/libdisplacer-ts) | TypeScript components built with Lit, theme utilities, translations, and a developer console prefab |
-| [`lib/libdisplacer-native/`](lib/libdisplacer-native) | C17 retained widget tree, layout, CPU canvas renderer, and bitmap/TrueType text |
-| [`lib/libdisplacer-rs/`](lib/libdisplacer-rs) | Rust ownership wrappers for the native canvas, palettes, and font faces |
-| [`showcase/`](showcase) | Browser component sandbox and SDL2 native demo |
-
-The implementations share a visual vocabulary, but component coverage and behavior
-vary. See the [porting matrix](PORTING.md) for gaps. Tokens and implementations
-are maintained separately; JSON changes do not automatically regenerate the libraries.
-The Figma directory contains token data and a plugin manifest scaffold, not a
-working plugin.
-
-The web and native libraries also include [audio controls](spec/components/audio.md):
-rotary knobs, faders, level meters, and XY pads. Applications supply audio
-processing, input integration, and meter values.
+[Design reference](spec/README.md) · [Component coverage](PORTING.md) ·
+[Development guide](docs/development.md)
 
 ## Try the web showcase
 
-Use Node.js 22 and npm. From the repository root:
+With Node.js 22 and npm installed, run these commands from the repository root.
 
 ```sh
-git clone https://github.com/exec-software/exec-displacer.git
-cd exec-displacer
 npm --prefix lib/libdisplacer-ts ci
 npm --prefix lib/libdisplacer-ts run build
 npm --prefix showcase/libdisplacer-ts ci
 npm --prefix showcase/libdisplacer-ts run dev
 ```
 
-Vite prints the local preview address. The showcase runs without a backend or
-credentials. To build its static assets, run
-`npm --prefix showcase/libdisplacer-ts run build`.
+Vite opens the showcase locally. The examples run without a backend or credentials.
 
-Open `editors.html` for the optional Matrix/Ny source editor and visual query
-node builder, including typed filter/sort/limit pipelines and compatible schema
-1 panels. Import `libdisplacer-ts/editors`, or self-host the built
-`lib/libdisplacer-ts/dist/displacer-editors.js` module with its accompanying
-license notice. Compiler analysis is supplied by the application; these
-controls do not execute source. See the [editor API](spec/components/editors.md)
-and run `npm --prefix lib/libdisplacer-ts run test:editors` for their model tests.
+| Page | What to try |
+| --- | --- |
+| [`index.html`](showcase/libdisplacer-ts/index.html) | Change the theme or language of a chat workspace. |
+| [`execute.html`](showcase/libdisplacer-ts/execute.html) | Compare the Execute and Displacer Dark themes on the same controls. |
+| [`editors.html`](showcase/libdisplacer-ts/editors.html) | Edit Matrix or Ny source and build a visual query with filter, sort, and limit nodes. |
 
-For a browser app using the locally built package:
+The [editor controls](spec/components/editors.md) are a separate import,
+`libdisplacer-ts/editors`. The host application supplies compiler analysis and
+decides how to run queries. To test the editor models or build a static showcase, run
 
-```ts
-import 'libdisplacer-ts'
-import { applyTheme, displacerDark } from 'libdisplacer-ts'
-
-// System fonts avoid the optional Google Fonts stylesheet in this preset.
-applyTheme({ ...displacerDark, fonts: { body: 'system-ui, sans-serif' } })
-document.body.innerHTML = '<ds-button variant="primary">Get started</ds-button>'
+```sh
+npm --prefix lib/libdisplacer-ts run test:editors
+npm --prefix showcase/libdisplacer-ts run build
 ```
 
-Build the library before adding it as a local dependency to another project:
-`npm install /path/to/exec-displacer/lib/libdisplacer-ts`. This guide uses the
-source checkout and does not assume a published npm package. See the
-[development guide](docs/development.md) for theme and integration details.
+### Add a component to a web app
 
-## Build the native library
+After building the library, run `npm install ../exec-displacer/lib/libdisplacer-ts`
+from a sibling web project. Importing the package registers its custom elements.
+Apply the theme explicitly in a browser entry point.
 
-Requires CMake 3.20 or later and a C17 compiler. The library uses the C runtime,
-the platform math library where needed, and bundled font code; SDL2 is only
-required by the showcase.
+```ts
+import { applyTheme, execute } from 'libdisplacer-ts'
+
+applyTheme({ ...execute, fonts: { body: 'system-ui, sans-serif' } })
+const button = document.createElement('ds-button')
+button.textContent = 'Save changes'
+document.body.append(button)
+```
+
+This example uses system fonts. The full [Execute theme](spec/themes/execute.md)
+loads Space Grotesk and IBM Plex Mono from Google Fonts. See the
+[theme guide](docs/development.md#execute-theme) for font and palette options.
+
+## Build the native toolkit
+
+The [C library](lib/libdisplacer-native) provides a retained widget tree,
+layout, bitmap and TrueType text, and CPU rendering. Applications own the
+window, input events, and display of the finished pixels.
+
+Use CMake 3.20 or newer and a C17 compiler to build and run the renderer tests.
 
 ```sh
 cmake -S lib/libdisplacer-native -B lib/libdisplacer-native/build -DDISPLACER_TESTS=ON
@@ -81,8 +72,8 @@ cmake --build lib/libdisplacer-native/build
 ctest --test-dir lib/libdisplacer-native/build --output-on-failure
 ```
 
-With SDL2 development headers and a C++20 compiler installed, build the demo
-after the library:
+The optional [desktop showcase](showcase/libdisplacer-native) also requires
+SDL2 development headers and a C++20 compiler. Build it after the C library.
 
 ```sh
 cmake -S showcase/libdisplacer-native -B showcase/libdisplacer-native/build
@@ -90,20 +81,17 @@ cmake --build showcase/libdisplacer-native/build
 ./showcase/libdisplacer-native/build/displacer-sandbox
 ```
 
-The demo uses the bundled bitmap font unless you supply a trusted TrueType font
-as its first argument or through `DISPLACER_FONT`. The C library renders into
-memory; applications provide their own window, input, and presentation layer.
+The demo uses a bitmap font by default. To try another typeface, pass a trusted
+TrueType file as the first argument or set `DISPLACER_FONT`. Only load fonts
+from trusted sources in both the C and Rust APIs.
 
-## Use the Rust bindings
+## Draw from Rust
 
-Requires Rust 1.85 or later and a C17 compiler. The crate builds its native
-sources from this checkout and is not configured for publication to crates.io.
+The [Rust crate](lib/libdisplacer-rs) builds the C sources in this checkout.
+Use Rust 1.85 or newer and a C17 compiler. To run its tests, use
+`cargo test --manifest-path lib/libdisplacer-rs/Cargo.toml`.
 
-```sh
-cargo test --manifest-path lib/libdisplacer-rs/Cargo.toml
-```
-
-Add a path dependency to a consuming crate:
+Add a path dependency to a sibling crate’s `Cargo.toml`.
 
 ```toml
 [dependencies]
@@ -124,56 +112,30 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-Rust bindings currently cover rendering and fonts, not the native widget API.
-The native theme and compatibility font use process-global state; Rust allows
-one active context and keeps native objects on one thread. Only load trusted
-TrueType files or bytes: the bundled parser is not a boundary for untrusted
-font input. See the [development guide](docs/development.md) for details.
+The wrapper keeps one active context and its native objects on a single
+thread because the native theme and compatibility font use process-wide state.
+Use the C API for the full widget set.
 
-## Themes
+## Design and platform coverage
 
-Native palettes include Clay, Light, Dark, Dark Arcana, Parchment, Mystic, and Execute.
-[Clay](spec/themes/clay.md) is the default native palette and the web token
-`defaultTheme`; [Mystic](spec/themes/mystic.md) offers a graphite and violet palette.
-The web theme registry has its own set of presets. Set a web theme explicitly:
-importing the package does not apply `defaultTheme` to the document, and individual
-components have CSS fallback colors.
-
-[Clay Light](spec/themes/clay-light.md) provides a warm-white counterpart to Clay.
-It is available as web tokens (`colors['clay-light']`) and the `clayLight` theme
-manifest. It does not currently have a native C or Rust built-in palette.
-
-[Execute](spec/themes/execute.md) brings the corporate website's charcoal,
-off-white, and lime engineering palette into application UI. Web consumers can
-import the `execute` theme manifest and register/apply it under the ID `execute`;
-raw colors are available as `colors.execute`. Native C uses `DS_THEME_EXECUTE`,
-and Rust uses `BuiltinTheme::Execute`. Execute is opt-in; Clay remains the
-default. See the [theme guide](docs/development.md#execute-theme) for examples
-and font setup.
-
-## Versioning
-
-[`VERSION`](VERSION) stores the rolling repository release (`v1`, `v2`, and so on).
-Each default-branch release change increments it with
-`./scripts/bump-version.sh`, committed together with the change. Package, Cargo,
-and CMake compatibility versions are separate from that repository version.
-Rust exposes the repository value through `displacer::product_version()`.
+- [Clay](spec/themes/clay.md) is the native default. [Mystic](spec/themes/mystic.md)
+  and [Execute](spec/themes/execute.md) also have native palettes.
+  [Clay Light](spec/themes/clay-light.md) is available on the web only.
+- Both widget libraries include [audio controls](spec/components/audio.md)
+  such as knobs, faders, meters, and XY pads. The application supplies audio
+  processing and meter values.
+- The [token files](spec/tokens) and libraries are maintained separately.
+  Check the [porting matrix](PORTING.md) for implementation differences and
+  the [Figma notes](spec/figma/README.md) for token export support.
 
 ## Contributing and license
 
-Bug reports, documentation fixes, design feedback, and code contributions are
-welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) for builds and contribution
-guidance, and [SECURITY.md](SECURITY.md) for vulnerability reporting.
+[Contributing](CONTRIBUTING.md) covers development and the rolling
+[repository version](VERSION). Package compatibility versions are independent.
+See [Contributors](CONTRIBUTORS.md) and [Security](SECURITY.md).
 
-Displacer's original code, documentation, and design assets are available under
-the [MIT License](LICENSE). Bundled third-party materials retain their own
-[license notices](THIRD_PARTY_NOTICES.md).
+Displacer is available under the [MIT License](LICENSE).
+[Third-party notices](THIRD_PARTY_NOTICES.md) apply to bundled materials.
 
-## Support the project
-
-You can support Execute Software's work through
-[Ko-fi](https://ko-fi.com/execsoftware).
-Donations are optional and help fund continued development.
-
-For enterprise licensing and support, contact
-[admin@executesoftware.com](mailto:admin@executesoftware.com).
+[Support development on Ko-fi](https://ko-fi.com/execsoftware) ·
+[Enterprise licensing and support](mailto:admin@executesoftware.com)
