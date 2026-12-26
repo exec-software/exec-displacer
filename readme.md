@@ -9,7 +9,8 @@ themes, and fonts.
 ![Execute theme in Displacer’s web showcase, with buttons, input states, cards, and six color roles](docs/screenshots/execute-theme.png)
 
 [Design reference](spec/README.md) · [Component coverage](PORTING.md) ·
-[Development guide](docs/development.md)
+[Development guide](docs/development.md) ·
+[Support Execute Software on Ko-fi](https://ko-fi.com/execsoftware)
 
 ## Try the web showcase
 
@@ -137,5 +138,4 @@ See [Contributors](CONTRIBUTORS.md) and [Security](SECURITY.md).
 Displacer is available under the [MIT License](LICENSE).
 [Third-party notices](THIRD_PARTY_NOTICES.md) apply to bundled materials.
 
-[Support development on Ko-fi](https://ko-fi.com/execsoftware) ·
 [Enterprise licensing and support](mailto:admin@executesoftware.com)
