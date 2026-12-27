@@ -139,3 +139,7 @@ Displacer is available under the [MIT License](LICENSE).
 [Third-party notices](THIRD_PARTY_NOTICES.md) apply to bundled materials.
 
 [Enterprise licensing and support](mailto:admin@executesoftware.com)
+
+## Source package
+
+[Package Displacer with Djinn](docs/djinn.md).
